@@ -39,13 +39,20 @@ bool writeMidiFileToDisk(const juce::File& file, const juce::MidiFile& midiFile)
 
 juce::MidiMessageSequence buildSlotSequence(const std::vector<NoteEvent>& notes,
                                             const SlotConfig& slot,
-                                            int slotIndex)
+                                            int slotIndex,
+                                            bool includeTempoMeta)
 {
     juce::MidiMessageSequence seq;
     seq.addEvent(juce::MidiMessage::textMetaEvent(3, slot.name), 0.0);
+    if (includeTempoMeta)
+    {
+        seq.addEvent(juce::MidiMessage::timeSignatureMetaEvent(4, 4), 0.0);
+        seq.addEvent(juce::MidiMessage::tempoMetaEvent(500000), 0.0);
+    }
 
     const int channel = std::clamp(slot.midiChannel, 1, 16);
     const uint64_t maskBit = (uint64_t{ 1 } << slotIndex);
+    double firstNoteStartTick = -1.0;
 
     for (const auto& note : notes)
     {
@@ -57,9 +64,17 @@ juce::MidiMessageSequence buildSlotSequence(const std::vector<NoteEvent>& notes,
         const double endBeat = std::max(note.startBeat + 0.01, note.startBeat + note.lengthBeats);
         const double endTick = std::round(endBeat * static_cast<double>(SmfCodec::kExportTpqn));
 
+        if (firstNoteStartTick < 0.0 || startTick < firstNoteStartTick)
+            firstNoteStartTick = startTick;
+
         seq.addEvent(juce::MidiMessage::noteOn(channel, outPitch, note.velocity), startTick);
         seq.addEvent(juce::MidiMessage::noteOff(channel, outPitch), std::max(startTick + 1.0, endTick));
     }
+
+    // Anchor the MIDI clip at beat 0 (tick 0) with a silent channel event when notes start later,
+    // so DAWs preserve leading empty space on drag & drop instead of trimming to the first note.
+    if (firstNoteStartTick > 0.0)
+        seq.addEvent(juce::MidiMessage::controllerEvent(channel, 123, 0), 0.0);
 
     seq.sort();
     seq.updateMatchedPairs();
@@ -167,7 +182,7 @@ bool SmfCodec::exportSlotToFile(const juce::File& file,
 
     juce::MidiFile midiFile;
     midiFile.setTicksPerQuarterNote(kExportTpqn);
-    midiFile.addTrack(buildSlotSequence(notes, slot, slotIndex));
+    midiFile.addTrack(buildSlotSequence(notes, slot, slotIndex, true));
 
     return writeMidiFileToDisk(file, midiFile);
 }
@@ -199,7 +214,7 @@ bool SmfCodec::exportAllToFile(const juce::File& file,
         if (!hasNotes)
             continue;
 
-        midiFile.addTrack(buildSlotSequence(notes, slots[static_cast<size_t>(i)], i));
+        midiFile.addTrack(buildSlotSequence(notes, slots[static_cast<size_t>(i)], i, false));
         ++exportedTracks;
     }
 
