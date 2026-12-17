@@ -25,6 +25,7 @@ public:
     void scrollToNotes();
 
     const std::unordered_set<uint32_t>& getSelectedNoteIds() const noexcept { return selectedIds; }
+    void setSelectedNoteIds(const std::vector<uint32_t>& ids);
     void selectAll();
     void clearSelection();
     void deleteSelectedNotes();
@@ -83,6 +84,9 @@ private:
     juce::Point<float> marqueeStart;
     juce::Rectangle<float> marqueeRect;
     std::unordered_set<uint32_t> marqueeBaseSelection;
+
+    bool isBrushSelecting = false;
+    juce::Point<float> lastBrushPos;
 
     bool isFileDragOver = false;
 

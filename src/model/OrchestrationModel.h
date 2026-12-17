@@ -93,10 +93,11 @@ class VoiceSplitter
 public:
     static constexpr double kOverlapToleranceBeats = 0.05;
 
-    static void autoSplit(std::vector<NoteEvent>& notes, const std::vector<int>& targetSlots)
+    static std::vector<std::vector<size_t>> groupVoices(const std::vector<NoteEvent>& notes)
     {
-        if (notes.empty() || targetSlots.empty())
-            return;
+        std::vector<std::vector<size_t>> groups;
+        if (notes.empty())
+            return groups;
 
         std::vector<size_t> order(notes.size());
         std::iota(order.begin(), order.end(), 0);
@@ -142,6 +143,36 @@ public:
                 return notes[a].startBeat < notes[b].startBeat;
             });
 
+            groups.push_back(std::move(group));
+        }
+
+        return groups;
+    }
+
+    static std::vector<uint32_t> getVoiceNoteIds(const std::vector<NoteEvent>& notes, int voiceIndexZeroBased)
+    {
+        std::vector<uint32_t> ids;
+        if (voiceIndexZeroBased < 0 || notes.empty())
+            return ids;
+
+        const auto groups = groupVoices(notes);
+        const auto targetIdx = static_cast<size_t>(voiceIndexZeroBased);
+        for (const auto& group : groups)
+        {
+            if (targetIdx < group.size())
+                ids.push_back(notes[group[targetIdx]].id);
+        }
+        return ids;
+    }
+
+    static void autoSplit(std::vector<NoteEvent>& notes, const std::vector<int>& targetSlots)
+    {
+        if (notes.empty() || targetSlots.empty())
+            return;
+
+        const auto groups = groupVoices(notes);
+        for (const auto& group : groups)
+        {
             for (size_t k = 0; k < group.size(); ++k)
             {
                 const size_t slotPos = std::min(k, targetSlots.size() - 1);

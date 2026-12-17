@@ -35,9 +35,9 @@ OrchSplitAudioProcessorEditor::OrchSplitAudioProcessorEditor(OrchSplitAudioProce
       pianoRoll(p.getModel()),
       slotPanel(p.getModel())
 {
-    setSize(1100, 680);
+    setSize(1200, 680);
     setResizable(true, true);
-    setResizeLimits(880, 520, 2400, 1400);
+    setResizeLimits(980, 520, 2400, 1400);
     setWantsKeyboardFocus(true);
 
     titleLabel.setText("ORCHSPLIT", juce::dontSendNotification);
@@ -70,6 +70,27 @@ OrchSplitAudioProcessorEditor::OrchSplitAudioProcessorEditor(OrchSplitAudioProce
     styleToolbarButton(autoSplitButton);
     autoSplitButton.onClick = [this]() { runAutoSplit(); };
     addAndMakeVisible(autoSplitButton);
+
+    for (int v = 1; v <= 16; ++v)
+        voiceSelectBox.addItem(v == 1 ? "V1 (Top)" : ("V" + juce::String(v)), v);
+    voiceSelectBox.setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xFF21262D));
+    voiceSelectBox.setColour(juce::ComboBox::textColourId, juce::Colour(0xFFE6EDF3));
+    voiceSelectBox.setColour(juce::ComboBox::outlineColourId, juce::Colour(0xFF30363D));
+    voiceSelectBox.setTooltip("Choose Nth voice from top (1..16)");
+    voiceSelectBox.setSelectedId(1, juce::dontSendNotification);
+    voiceSelectBox.onChange = [this]()
+    {
+        selectNthVoiceFromTop(voiceSelectBox.getSelectedId());
+    };
+    addAndMakeVisible(voiceSelectBox);
+
+    styleToolbarButton(selectVoiceButton);
+    selectVoiceButton.setTooltip("Select Nth voice from top (Alt+1..9)");
+    selectVoiceButton.onClick = [this]()
+    {
+        selectNthVoiceFromTop(voiceSelectBox.getSelectedId());
+    };
+    addAndMakeVisible(selectVoiceButton);
 
     virtualMidiBox.addItem("Virtual MIDI: Off", 1);
     virtualMidiBox.addItem("Virtual MIDI: Single", 2);
@@ -215,9 +236,13 @@ void OrchSplitAudioProcessorEditor::resized()
     toolbar.removeFromLeft(6);
     importButton.setBounds(toolbar.removeFromLeft(88));
     toolbar.removeFromLeft(6);
-    autoSplitButton.setBounds(toolbar.removeFromLeft(84));
+    autoSplitButton.setBounds(toolbar.removeFromLeft(80));
+    toolbar.removeFromLeft(6);
+    voiceSelectBox.setBounds(toolbar.removeFromLeft(84));
+    toolbar.removeFromLeft(3);
+    selectVoiceButton.setBounds(toolbar.removeFromLeft(70));
     toolbar.removeFromLeft(8);
-    virtualMidiBox.setBounds(toolbar.removeFromLeft(166));
+    virtualMidiBox.setBounds(toolbar.removeFromLeft(156));
 
     if (!VirtualMidiRouter::isVirtualMidiSupported())
     {
@@ -262,8 +287,14 @@ bool OrchSplitAudioProcessorEditor::keyPressed(const juce::KeyPress& key)
 
     if (code >= '1' && code <= '9')
     {
-        const int slotIdx = code - '1';
-        assignSlotToSelection(slotIdx, shiftDown);
+        const int idx = code - '1';
+        if (key.getModifiers().isAltDown())
+        {
+            voiceSelectBox.setSelectedId(idx + 1, juce::dontSendNotification);
+            selectNthVoiceFromTop(idx + 1);
+            return true;
+        }
+        assignSlotToSelection(idx, shiftDown);
         return true;
     }
 
@@ -382,6 +413,15 @@ void OrchSplitAudioProcessorEditor::runAutoSplit()
 
     orchProcessor.publishModelToAudio();
     refreshUI();
+}
+
+void OrchSplitAudioProcessorEditor::selectNthVoiceFromTop(int voiceNumber1Based)
+{
+    if (voiceNumber1Based < 1)
+        return;
+
+    const auto ids = VoiceSplitter::getVoiceNoteIds(orchProcessor.getModel().notes, voiceNumber1Based - 1);
+    pianoRoll.setSelectedNoteIds(ids);
 }
 
 void OrchSplitAudioProcessorEditor::assignSlotToSelection(int slotIndex, bool toggleLayer)

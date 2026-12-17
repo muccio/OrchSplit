@@ -78,6 +78,16 @@ void PianoRollComponent::scrollToNotes()
     repaint();
 }
 
+void PianoRollComponent::setSelectedNoteIds(const std::vector<uint32_t>& ids)
+{
+    selectedIds.clear();
+    for (const auto id : ids)
+        selectedIds.insert(id);
+    if (onSelectionChanged)
+        onSelectionChanged();
+    repaint();
+}
+
 void PianoRollComponent::selectAll()
 {
     selectedIds.clear();
@@ -475,6 +485,32 @@ void PianoRollComponent::mouseDown(const juce::MouseEvent& e)
     if (!grid.contains(pos))
         return;
 
+    // Ctrl + drag: brush-select notes under the pointer
+    if (e.mods.isCtrlDown())
+    {
+        isBrushSelecting = true;
+        lastBrushPos = pos;
+        const bool eraseMode = e.mods.isShiftDown();
+        bool changed = false;
+        for (const auto& n : model.notes)
+        {
+            if (getNoteRect(n).contains(pos))
+            {
+                if (eraseMode)
+                    changed |= (selectedIds.erase(n.id) > 0);
+                else
+                    changed |= selectedIds.insert(n.id).second;
+            }
+        }
+        if (changed)
+        {
+            if (onSelectionChanged)
+                onSelectionChanged();
+            repaint();
+        }
+        return;
+    }
+
     // Hit test notes (top-most / reverse order)
     const NoteEvent* hitNote = nullptr;
     for (auto it = model.notes.rbegin(); it != model.notes.rend(); ++it)
@@ -523,6 +559,35 @@ void PianoRollComponent::mouseDown(const juce::MouseEvent& e)
 
 void PianoRollComponent::mouseDrag(const juce::MouseEvent& e)
 {
+    if (isBrushSelecting)
+    {
+        const auto pos = e.position;
+        const juce::Line<float> stroke(lastBrushPos, pos);
+        const bool eraseMode = e.mods.isShiftDown();
+        bool changed = false;
+
+        for (const auto& n : model.notes)
+        {
+            const auto r = getNoteRect(n);
+            if (r.contains(pos) || r.intersects(stroke))
+            {
+                if (eraseMode)
+                    changed |= (selectedIds.erase(n.id) > 0);
+                else
+                    changed |= selectedIds.insert(n.id).second;
+            }
+        }
+
+        lastBrushPos = pos;
+        if (changed)
+        {
+            if (onSelectionChanged)
+                onSelectionChanged();
+            repaint();
+        }
+        return;
+    }
+
     if (!isMarqueeDragging)
         return;
 
@@ -549,6 +614,9 @@ void PianoRollComponent::mouseDrag(const juce::MouseEvent& e)
 
 void PianoRollComponent::mouseUp(const juce::MouseEvent&)
 {
+    if (isBrushSelecting)
+        isBrushSelecting = false;
+
     if (isMarqueeDragging)
     {
         isMarqueeDragging = false;

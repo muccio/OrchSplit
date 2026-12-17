@@ -42,6 +42,7 @@ private:
     void importMidiFile(const juce::File& file);
     void openImportDialog();
     void runAutoSplit();
+    void selectNthVoiceFromTop(int voiceNumber1Based);
     void assignSlotToSelection(int slotIndex, bool toggleLayer);
     void clearSelectionSlotAssignment();
     void exportSlotAndDrag(int slotIndex);
@@ -57,6 +58,8 @@ private:
     juce::TextButton captureButton { "Capture" };
     juce::TextButton importButton { "Import .mid" };
     juce::TextButton autoSplitButton { "Auto-Split" };
+    juce::ComboBox voiceSelectBox;
+    juce::TextButton selectVoiceButton { "Sel Voice" };
     juce::ComboBox virtualMidiBox;
     juce::Label virtualMidiStatusLabel;
     DragAllButton dragAllButton;

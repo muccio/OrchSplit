@@ -23,6 +23,7 @@ Durante la compilazione su macOS (`COPY_PLUGIN_AFTER_BUILD TRUE`), i binari veng
 | **Capture** | Arma la cattura MIDI live: quando la transport della DAW è in play, registra le note in ingresso con timing agganciato al PPQ dell'host. |
 | **Import .mid** | Apre il selettore file per importare un file Standard MIDI (Type 0 o Type 1). È anche possibile trascinare un `.mid` direttamente sul Piano Roll. |
 | **Auto-Split** | Esegue il *voice-splitting* automatico sulle note selezionate (oppure su tutte le note se nessuna è selezionata), distribuendo gli accordi/note sovrapposte dall'alto verso il basso sugli slot non silenziati. |
+| **V1..V16 + Sel Voice** | Seleziona tramite menu a tendina e pulsante (o `Alt + 1..9`) la 1ª, 2ª, 3ª... N-esima voce a partire dall'alto in ogni accordo/gruppo. |
 | **Virtual MIDI** | Seleziona la modalità di uscita Virtual MIDI (macOS/Linux): `Off`, `Single` (porta unica `OrchSplit Out`, canali 1–16) o `Per-Slot` (crea porte dedicate `OrchSplit - <NomeSlot>`). Su Windows la creazione porte virtuali è disabilitata. |
 | **Drag All .mid** | Trascina questo pulsante direttamente su una traccia della DAW per esportare un file MIDI **Type 1** con una traccia separata per ogni slot non vuoto. |
 | **Clear** | Cancella tutte le note dal Piano Roll. |
@@ -40,6 +41,7 @@ Durante la compilazione su macOS (`COPY_PLUGIN_AFTER_BUILD TRUE`), i binari veng
   - **Click** su una nota: seleziona solo quella nota.
   - **Cmd/Ctrl + Click**: aggiunge o rimuove la nota dalla selezione.
   - **Click + trascinamento** su area vuota: selezione a rettangolo (*marquee*).
+  - **Ctrl + trascinamento**: selezione a pennello delle note sotto al puntatore (`Ctrl + Shift + trascinamento` per deselezionare).
   - **Click sui tasti a sinistra**: seleziona tutte le note di quell'altezza (`Cmd/Ctrl + Click` per aggiungere/togliere).
 - **Navigazione e Zoom**:
   - **Rotellina**: scorrimento verticale (`Shift + rotellina` o trackpad orizzontale per scorrere nel tempo).
